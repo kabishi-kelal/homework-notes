@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Homework & Notes</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#1d2433;--muted:#6b7385;--accent:#4f46e5;--border:#e3e6ef;--danger:#dc2626;--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#12141c;--card:#1b1e2a;--text:#e8eaf2;--muted:#9097ab;--accent:#818cf8;--border:#2c3040}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:16px/1.45 system-ui,Segoe UI,sans-serif;min-height:100vh;
+  background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3));background-size:300% 300%;animation:flow 24s ease infinite}
+@keyframes flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+/* living theme: colours follow the PC clock */
+body{--card:rgba(20,22,38,.82);--text:#e8eaf2;--muted:#9fa6c0;--border:rgba(255,255,255,.12);--bg:rgba(255,255,255,.07);--accent:#818cf8;color-scheme:dark}
+body[data-phase=dawn]{--g1:#0a0610;--g2:#140a1c;--g3:#07060f}
+body[data-phase=day]{--g1:#05080d;--g2:#0a1018;--g3:#06070e}
+body[data-phase=dusk]{--g1:#0d0508;--g2:#17080f;--g3:#07050c}
+body[data-phase=night]{--g1:#010103;--g2:#05050d;--g3:#08040f}
+.bat{position:absolute;left:-90px;width:64px;height:32px;animation:fly linear infinite;will-change:transform}
+.bat svg{width:100%;height:100%;fill:#5b4f8f;opacity:.75;animation:flap .35s ease-in-out infinite alternate;transform-origin:center;filter:drop-shadow(0 0 6px rgba(129,140,248,.35))}
+@keyframes fly{0%{transform:translate(0,0)}25%{transform:translate(30vw,-40px)}50%{transform:translate(60vw,30px)}75%{transform:translate(90vw,-30px)}100%{transform:translate(125vw,20px)}}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
+#bubbles{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#bubbles i{position:absolute;bottom:-60px;border-radius:50%;background:rgba(255,255,255,.18);animation:rise linear infinite}
+body[data-phase=night] #bubbles i{background:#fff;box-shadow:0 0 8px #fff;animation-name:twinkle}
+@keyframes rise{to{transform:translateY(-115vh) translateX(40px);opacity:0}}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){body,#bubbles i,.bat,.bat svg{animation:none!important}}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.4rem;margin:0}
+.head{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;backdrop-filter:blur(8px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.clock{text-align:right}
+#time{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#date{color:var(--muted);font-size:.9rem}
+.cal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:14px;backdrop-filter:blur(8px)}
+.cal-h{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:6px}
+.cal-h button{background:none;border:0;color:var(--text);font-size:1.2rem;cursor:pointer;padding:2px 10px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:.85rem}
+.grid .dow{color:var(--muted);font-size:.7rem}
+.grid .d{padding:6px 0;border-radius:8px;cursor:pointer;position:relative}
+.grid .d:hover{background:var(--bg)}
+.grid .d.today{background:var(--accent);color:#fff;font-weight:700}
+.grid .d.has::after{content:"";position:absolute;bottom:2px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--danger)}
+.grid .d.today.has::after{background:#fff}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{flex:1;padding:10px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;cursor:pointer;font:inherit;font-weight:600}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+form,.item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+form{display:grid;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,textarea,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;flex:1;min-width:120px}
+textarea{min-height:90px;resize:vertical;width:100%}
+button.primary{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px;font:inherit;font-weight:600;cursor:pointer}
+.item{display:flex;gap:10px;align-items:flex-start}
+.item .body{flex:1;min-width:0}
+.item h3{margin:0;font-size:1rem;word-break:break-word}
+.item p{margin:4px 0 0;white-space:pre-wrap;word-break:break-word;color:var(--muted)}
+.meta{font-size:.8rem;color:var(--muted);margin-top:4px}
+.done h3{text-decoration:line-through;color:var(--muted)}
+.late{color:var(--danger);font-weight:600}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:1.1rem}
+.x:hover{color:var(--danger)}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+.bar button{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chips button{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.chips button:hover{border-color:var(--accent);color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:24px;background:var(--card);border-radius:12px}
+input[type=checkbox]{flex:0;min-width:0;width:20px;height:20px;margin-top:2px}
+
+/* ===== OLD PC / CRT TERMINAL THEME ===== */
+body[data-phase]{--g1:#04260f;--g2:#0a4a1f;--g3:#03180a;--card:rgba(1,22,8,.88);--text:#4dff7c;--muted:#2fc95b;--border:#1fa745;--bg:rgba(var(--glow),.09);--accent:#4dff7c;--danger:#ff6b4a;--glow:77,255,124;--ink:#021a0a}
+body{font-family:"Courier New",Consolas,"Lucida Console",monospace;text-shadow:0 0 5px rgba(var(--glow),.55);animation:flow 24s ease infinite}
+@keyframes flicker{0%,100%{filter:none}47%{filter:brightness(1.05)}48%{filter:brightness(.95)}49%{filter:none}}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0,rgba(0,0,0,.28) 1px,transparent 1px,transparent 3px),
+             radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.6) 100%)}
+.head,.cal,form,.item,.empty,.tab,input,textarea,select,button,.grid .d{border-radius:2px}
+.head,.cal,form,.item,.empty{box-shadow:0 0 0 1px rgba(var(--glow),.18),0 0 14px rgba(var(--glow),.12)}
+h1{font-size:1.25rem;letter-spacing:.5px}
+h1::before{content:"C:\\> "}
+h1::after{content:"_";animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+#time{text-shadow:0 0 10px rgba(var(--glow),.8)}
+input,textarea,select{background:rgba(0,0,0,.45);color:var(--text);caret-color:var(--accent)}
+select option{background:#05080a;color:var(--accent)}
+::placeholder{color:var(--muted);opacity:.7}
+.tab.on,button.primary,.grid .d.today{color:var(--ink);text-shadow:none}
+.grid .d.today.has::after{background:var(--ink)}
+button.primary:hover,.tab:hover{box-shadow:0 0 10px rgba(var(--glow),.6)}
+input[type=checkbox]{accent-color:var(--accent)}
+.bat svg{fill:var(--accent);opacity:.45;filter:drop-shadow(0 0 6px rgba(var(--glow),.7))}
+@media (prefers-reduced-motion:reduce){body,h1::after{animation:none!important}}
+
+/* green terminal: bold white text */
+body[data-theme=green][data-phase]{--text:#ffffff;font-weight:700}
+body[data-theme=green] .item p,body[data-theme=green] .meta,body[data-theme=green] #date{color:#e6fff0}
+body[data-theme=green] .item.done h3{color:var(--muted)}
+
+/* ===== DISPLAY THEMES (corner panel) ===== */
+body[data-theme=forest][data-phase]{--g1:#0b1a12;--g2:#12291c;--g3:#09140e;--card:rgba(10,24,16,.92);--text:#a9d9b6;--muted:#7aaa89;--border:#2c5a3d;--accent:#7fd49a;--glow:127,212,154;--ink:#08140d}
+body[data-theme=amber][data-phase]{--g1:#2a1700;--g2:#472800;--g3:#1a0e00;--card:rgba(28,15,0,.9);--text:#ffb000;--muted:#c78500;--border:#a86f00;--accent:#ffb000;--glow:255,176,0;--ink:#1a0e00}
+body[data-theme=dos][data-phase]{--g1:#00104f;--g2:#0000a0;--g3:#00002e;--card:rgba(0,0,64,.9);--text:#d6e6ff;--muted:#8fb0ff;--border:#5577ff;--accent:#55ffff;--glow:85,255,255;--ink:#000040}
+body[data-theme=soft][data-phase]{--g1:#14161c;--g2:#1b1e27;--g3:#101218;--card:rgba(28,31,42,.94);--text:#d7dae6;--muted:#8a90a6;--border:#343a4d;--accent:#8aa4ff;--glow:138,164,255;--ink:#0d1020}
+body[data-theme=soft]{text-shadow:none;animation:flow 24s ease infinite}
+body[data-theme=soft]::after{display:none}
+body.nocrt{text-shadow:none;animation:flow 24s ease infinite}
+body.nocrt::after{display:none}
+#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:55}
+#disp{position:fixed;right:12px;bottom:12px;z-index:60;font-size:.85rem;text-shadow:none;display:flex;gap:6px}
+#disp>button{background:var(--card);color:var(--text);border:1px solid var(--border);padding:6px 10px;cursor:pointer;font:inherit}
+/* Notes tab: compact header + calendar, roomy writing area */
+body[data-tab=notes] .head{padding:6px 12px;margin-bottom:8px}
+body[data-tab=notes] h1{font-size:.95rem}
+body[data-tab=notes] #greet,body[data-tab=notes] #date{display:none}
+body[data-tab=notes] #time{font-size:1.1rem}
+body[data-tab=notes] .cal{display:none}
+.fstamp{padding:3px 8px;font-size:.72rem;color:var(--muted);border-top:1px solid var(--border);text-shadow:none}
+body[data-tab=notes] .cal-h{font-size:.8rem;margin-bottom:2px}
+body[data-tab=notes] .grid{font-size:.68rem;gap:1px}
+body[data-tab=notes] .grid .d{padding:1px 0}
+body[data-tab=notes] #nTitle{font-size:1.15rem;padding:12px}
+body[data-tab=notes] #nBody{font-size:1.05rem;min-height:340px;height:55vh;padding:12px;line-height:1.5}
+/* Homework tab: bigger calendar */
+body[data-tab=hw] .cal{padding:16px}
+body[data-tab=hw] .cal-h{font-size:1.2rem;margin-bottom:10px}
+body[data-tab=hw] .grid{gap:5px;font-size:1rem}
+body[data-tab=hw] .grid .d{padding:14px 0}
+#floats{position:fixed;inset:0;z-index:30;pointer-events:none}
+.fwin{position:absolute;pointer-events:auto;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--accent);box-shadow:0 0 18px rgba(var(--glow),.35),0 6px 20px rgba(0,0,0,.5);resize:both;overflow:hidden;min-width:160px;min-height:90px;border-radius:2px}
+.ftitle{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accent);color:var(--ink);padding:4px 8px;cursor:grab;font-weight:700;touch-action:none;user-select:none;text-shadow:none}
+.ftitle:active{cursor:grabbing}
+.ftitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftitle button{background:none;border:0;color:var(--ink);cursor:pointer;font:inherit;padding:0 4px}
+.fbody{flex:1;padding:8px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+#dict{position:fixed;top:0;right:0;bottom:0;width:min(360px,92vw);z-index:40;background:var(--card);border-left:1px solid var(--accent);padding:14px;display:flex;flex-direction:column;gap:10px;overflow:hidden;overscroll-behavior:contain;box-shadow:-8px 0 24px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+#dict[hidden]{display:none}
+#dict{font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:15px;font-weight:400;line-height:1.5;text-shadow:none}
+#dict h2,#dict h4,#dict b,#dict button.primary{font-weight:600}
+#dictLang{flex:none;width:auto;min-width:0;align-self:flex-start;padding:3px 6px;font-size:.78rem}
+.tbox{font-size:.8rem!important;padding:2px 6px!important;margin:6px 0!important}
+.dhead{display:flex;justify-content:space-between;align-items:center}
+.dhead button{background:none;border:0;color:var(--text);cursor:pointer;font-size:1.1rem}
+#dictForm{display:flex;gap:6px;padding:0;margin:0;border:0;background:none;box-shadow:none}
+#dictOut{overflow:auto;flex:1;min-height:0;padding-right:4px;overscroll-behavior:contain}
+#dictOut .chips{margin-bottom:4px}
+#dictRecent{padding-top:6px}
+.didyou{border:1px solid var(--accent);background:var(--bg);padding:8px 10px;margin:8px 0;border-radius:2px;align-items:center}
+.dtech{border:1px solid var(--accent);background:var(--bg);padding:8px 10px;margin-bottom:12px;border-radius:2px}
+.dtech .tag{font-size:.65rem;text-transform:uppercase;letter-spacing:.6px;color:var(--accent);margin-bottom:4px}
+.mean{padding:6px 8px;border:1px solid var(--border);margin:5px 0;cursor:pointer;border-radius:2px}
+.morebtn{background:var(--bg);color:var(--text);border:1px solid var(--border);padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer;border-radius:2px;margin-top:6px}
+.morebtn:hover{border-color:var(--accent)}
+.mean:hover{border-color:var(--accent);background:var(--bg)}
+.mean span{display:block;color:var(--muted);font-size:.85rem;font-weight:400}
+.rc{position:relative;display:inline-flex}
+.rdel{display:none;position:absolute;top:-6px;right:-5px;width:16px;height:16px;line-height:15px;text-align:center;border-radius:50%;background:var(--danger);color:#fff;font-size:12px;font-weight:700;cursor:pointer;text-shadow:none}
+.rc:hover .rdel,.rc:focus-within .rdel{display:block}
+.tbox{display:inline-flex;align-items:baseline;gap:8px;border:1px solid var(--accent);background:var(--bg);padding:3px 8px;margin:8px 0;font-size:.9rem;border-radius:2px}
+.tbox .tl{color:var(--muted);font-size:.65rem;text-transform:uppercase;letter-spacing:.5px}
+.dimg{max-width:100%;max-height:150px;border-radius:2px;margin:6px 0;display:block}
+#dictOut h2{margin:0;font-size:1.3rem}
+#dictOut h4{margin:10px 0 2px;color:var(--accent);font-style:italic}
+#dictOut ol{margin:0;padding-left:20px}
+#dictOut li{margin-bottom:6px}
+#dictOut a{color:var(--accent)}
+#dictOut .ex{color:var(--muted);font-size:.85rem;font-weight:400}
+#dictOut .src{font-size:.7rem;color:var(--muted);margin-top:14px}
+.dwiki{margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}
+.ib svg{width:18px;height:18px;display:block}
+#disp>.ib{padding:7px 9px;line-height:0}
+#escBtn{position:fixed;top:12px;left:12px;z-index:60;background:var(--card);color:var(--text);border:1px solid var(--accent);padding:6px 12px;font:inherit;font-weight:700;cursor:pointer;text-shadow:none;border-radius:2px}
+#escBtn[hidden]{display:none}
+/* ===== MODERN THEME (default) ===== */
+body[data-theme=modern][data-phase]{--g1:#0f172a;--g2:#131d36;--g3:#0f172a;--card:rgba(30,41,59,.88);--text:#e2e8f0;--muted:#94a3b8;--border:rgba(148,163,184,.22);--accent:#818cf8;--glow:129,140,248;--ink:#0f172a;--danger:#f87171;--bg:rgba(148,163,184,.1)}
+@media (prefers-color-scheme:light){body[data-theme=modern][data-phase]{--g1:#f1f5f9;--g2:#e9eefb;--g3:#f1f5f9;--card:rgba(255,255,255,.92);--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--accent:#4f46e5;--ink:#fff;--danger:#dc2626;--bg:#f1f5f9;color-scheme:light}}
+body[data-theme=modern]{font-family:system-ui,"Segoe UI",Roboto,sans-serif;font-weight:400;text-shadow:none;animation:none}
+body[data-theme=modern]::after,body[data-theme=modern] #bubbles{display:none}
+body[data-theme=modern] h1{font-size:1.35rem;letter-spacing:0}
+body[data-theme=modern] h1::before,body[data-theme=modern] h1::after{content:none}
+body[data-theme=modern] #time{text-shadow:none}
+body[data-theme=modern] .head,body[data-theme=modern] .cal,body[data-theme=modern] form,body[data-theme=modern] .item,body[data-theme=modern] .empty,body[data-theme=modern] .stat{border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+body[data-theme=modern] .tab,body[data-theme=modern] input,body[data-theme=modern] textarea,body[data-theme=modern] select,body[data-theme=modern] button,body[data-theme=modern] .grid .d{border-radius:10px}
+body[data-theme=modern] input,body[data-theme=modern] textarea,body[data-theme=modern] select{background:var(--bg)}
+body[data-theme=modern] select option{background:var(--g1);color:var(--text)}
+body[data-theme=modern] input[type=checkbox]{border-radius:4px}
+/* priority badge, stats strip, note tags */
+.pri{font-size:.65rem;text-transform:uppercase;letter-spacing:.5px;border:1px solid currentColor;border-radius:999px;padding:1px 7px;margin-left:8px;vertical-align:middle;text-shadow:none;font-weight:600}
+.pri.high{color:var(--danger)}.pri.low{color:var(--muted)}
+.stats{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:var(--card);border:1px solid var(--border);padding:8px 10px;text-align:center;border-radius:12px}
+.stat b{display:block;font-size:1.3rem;line-height:1.1}
+.stat span{font-size:.72rem;color:var(--muted)}
+body[data-tab=notes] #stats{display:none}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tagrow button{background:var(--bg);color:var(--accent);border:1px solid var(--border);border-radius:999px;padding:1px 9px;font:inherit;font-size:.75rem;cursor:pointer}
+#panel{position:absolute;right:0;bottom:38px;width:230px;background:var(--card);border:1px solid var(--border);padding:12px;display:grid;gap:10px;backdrop-filter:blur(6px);border-radius:2px}
+#panel[hidden]{display:none}
+#panel label{display:grid;gap:4px;color:var(--muted)}
+#panel input[type=range]{padding:0;width:100%;accent-color:var(--accent)}
+#panel .chk{display:flex;gap:8px;align-items:center}
+#panel .chk input{flex:0;min-width:0}
+</style>
+</head>
+<body>
+<div id="bubbles"></div>
+<div id="floats"></div>
+<div id="dim"></div>
+<div id="disp">
+  <div id="panel" hidden>
+    <label>Brightness <span id="brVal"></span>
+      <input type="range" id="br" min="30" max="100" step="5" value="100"></label>
+    <label>Theme
+      <select id="themeSel">
+        <option value="modern">Modern</option>
+        <option value="green">Green terminal</option>
+        <option value="forest">Soft forest</option>
+        <option value="amber">Amber</option>
+        <option value="dos">DOS blue</option>
+        <option value="soft">Soft dark</option>
+      </select></label>
+    <label class="chk"><input type="checkbox" id="crt" checked> CRT effects (scanlines, glow)</label>
+  </div>
+  <button id="dictBtn" class="ib" type="button" title="Dictionary — look up a word" aria-label="Dictionary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2V5z"/><path d="M6 18h13v3H6a2 2 0 0 1-2-2"/></svg></button>
+  <button id="fsBtn" class="ib" type="button" title="Fullscreen" aria-label="Fullscreen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <button id="dispBtn" class="ib" type="button" title="Brightness & theme" aria-label="Brightness and theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+</div>
+<button id="escBtn" type="button" hidden>ESC</button>
+<aside id="dict" hidden>
+  <div class="dhead"><b>Look up a word</b><button id="dictX" type="button" title="Close">✕</button></div>
+  <form id="dictForm"><input id="dictQ" placeholder="word or topic…" autocomplete="off"><button class="primary">Go</button></form>
+  <select id="dictLang" title="Also translate the word">
+    <option value="">Translate: off</option>
+    <option value="en">English</option><option value="ar">Arabic</option><option value="he">Hebrew</option>
+  </select>
+  <div id="dictRecent" class="chips"></div>
+  <div id="dictOut"><p class="ex">Type a word (or a topic like “Maya” or “anatomy”) and press Enter. Tip: with this panel open, double-click any word on the page to look it up.</p></div>
+</aside>
+<main>
+  <div class="head">
+    <div><h1>My Homework & Notes</h1><div id="greet" class="meta"></div></div>
+    <div class="clock"><div id="time"></div><div id="date"></div></div>
+  </div>
+  <div class="cal">
+    <div class="cal-h"><button id="prev">‹</button><span id="calTitle"></span><button id="next">›</button></div>
+    <div class="grid" id="calGrid"></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="tabs">
+    <button class="tab on" data-t="hw">Homework</button>
+    <button class="tab" data-t="notes">Notes</button>
+  </div>
+  <div class="bar">
+    <input id="q" placeholder="Search…">
+    <button id="histBtn" type="button">History (0)</button>
+    <button id="exp">Export</button>
+    <button id="imp">Import</button>
+    <input type="file" id="file" accept="application/json" hidden>
+  </div>
+
+  <section id="hw">
+    <form id="hwForm">
+      <div class="row">
+        <select id="hwSubj" title="1. Subject (↑↓ to change, Enter ↵)" autofocus></select>
+        <select id="hwDue" title="2. Due in… (↑↓ to change, Enter ↵)">
+          <option value="custom" id="customOpt" hidden></option>
+          <option value="today">Due today</option>
+          <option value="1d" selected>Due in 1 day</option>
+          <option value="2d">Due in 2 days</option><option value="3d">Due in 3 days</option>
+          <option value="4d">Due in 4 days</option><option value="5d">Due in 5 days</option>
+          <option value="6d">Due in 6 days</option><option value="1w">Due in 1 week</option>
+          <option value="2w">Due in 2 weeks</option><option value="3w">Due in 3 weeks</option>
+          <option value="1m">Due in 1 month</option><option value="2m">Due in 2 months</option>
+          <option value="">No due date</option>
+        </select>
+        <select id="hwPri" title="Priority">
+          <option value="">Normal priority</option><option value="high">High priority</option><option value="low">Low priority</option>
+        </select>
+      </div>
+      <div id="dueHint" class="meta"></div>
+      <textarea id="hwNote" rows="2" placeholder="3. Notes — what to do  (Enter = save, Shift+Enter = new line)"></textarea>
+      <button class="primary">Add homework</button>
+    </form>
+    <div id="hwList"></div>
+    <div id="hwHist" hidden></div>
+  </section>
+
+  <section id="notes" hidden>
+    <form id="nForm">
+      <input id="nTitle" placeholder="Note title" required>
+      <input id="nTags" placeholder="Tags (comma separated, optional)">
+      <textarea id="nBody" placeholder="Write your note…"></textarea>
+      <button class="primary">Add note</button>
+    </form>
+    <div id="nList"></div>
+  </section>
+</main>
+
+<script>
+const KEY='hwnotes.v1';
+let db={hw:[],notes:[],subjects:[]};
+try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tab='hw';document.body.dataset.tab=tab;
+
+const PRI=h=>h.pri==='high'?0:h.pri==='low'?2:1;
+function render(){
+  const q=$('q').value.toLowerCase();
+  const today=iso(new Date());
+  const subs=[...new Set(['Illustrator','Maya','Anatomy','Digital Illustration',...db.subjects,...db.hw.map(h=>h.subj).filter(Boolean)])].filter(s=>!/^Game Design/.test(s));
+  const sel=$('hwSubj'),prev=sel.value;
+  sel.innerHTML=subs.map(s=>`<option>${esc(s)}</option>`).join('')+'<option value="__add__">+ Add subject…</option>';
+  if(subs.includes(prev))sel.value=prev;
+  // past its due date and not finished -> moves to History (not deleted)
+  let moved=false;db.hw.forEach(h=>{if(!h.done&&!h.archived&&h.due&&h.due<today){h.archived=true;moved=true}});if(moved)save();
+  const match=h=>((h.title||'')+(h.subj||'')+(h.note||'')).toLowerCase().includes(q);
+  const hist=db.hw.filter(h=>h.archived&&match(h)).sort((a,b)=>b.due.localeCompare(a.due));
+  $('histBtn').textContent=`History (${db.hw.filter(h=>h.archived).length})`;
+  $('hwHist').hidden=!showHist;
+  $('hwHist').innerHTML=showHist?(hist.length?hist.map(h=>`
+    <div class="item"><div class="body"><h3>${esc(h.subj||h.title||'Homework')}</h3>${h.note?`<p>${esc(h.note)}</p>`:''}
+      <div class="meta">Was due ${h.due}</div></div>
+      <button class="x" data-restore="${h.id}" title="Move back to homework (due today)">[ restore ]</button>
+      <button class="x" data-del-hw="${h.id}" title="Delete">✕</button></div>`).join(''):'<div class="empty">History is empty</div>'):'';
+  const hw=db.hw.filter(h=>!h.archived&&match(h))
+    .sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9')||PRI(a)-PRI(b));
+  const open=db.hw.filter(h=>!h.done&&!h.archived),wk=iso(new Date(Date.now()+7*864e5));
+  $('stats').innerHTML=[[open.length,'Open'],[open.filter(h=>h.due===today).length,'Due today'],
+    [open.filter(h=>h.due&&h.due<=wk).length,'Next 7 days'],[db.hw.filter(h=>h.done).length,'Done']]
+    .map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('hwList').innerHTML=hw.length?hw.map(h=>`
+    <div class="item ${h.done?'done':''}">
+      <input type="checkbox" ${h.done?'checked':''} data-done="${h.id}">
+      <div class="body"><h3>${esc(h.subj||h.title||'Homework')}${h.pri?`<span class="pri ${h.pri}">${h.pri}</span>`:''}</h3>
+        ${h.subj&&h.title?`<p>${esc(h.title)}</p>`:''}${h.note?`<p>${esc(h.note)}</p>`:''}
+        ${h.due?`<div class="meta"><span class="${!h.done&&h.due<today?'late':''}">Due ${h.due}</span></div>`:''}</div>
+      <button class="x" data-del-hw="${h.id}" title="Delete">✕</button>
+    </div>`).join(''):'<div class="empty">No homework yet 🎉</div>';
+  const ns=db.notes.filter(n=>(n.title+n.body+(n.tags||[]).join(' ')).toLowerCase().includes(q));
+  $('nList').innerHTML=ns.length?ns.map(n=>`
+    <div class="item"><div class="body"><h3>${esc(n.title)}</h3>
+      <p>${esc(n.body)}</p>${(n.tags||[]).length?`<div class="tagrow">${n.tags.map(t=>`<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}<div class="meta">Saved ${stamp(n.id)}</div></div>
+      <button class="x" data-edit="${n.id}" title="Edit this note">[ edit ]</button>
+      <button class="x" data-pop="${n.id}" title="Pin this note to the background">${n.float?'[ unpin ]':'[ pin ]'}</button>
+      <button class="x" data-del-n="${n.id}" title="Delete">✕</button></div>`).join(''):'<div class="empty">No notes yet</div>';
+  drawCal();renderFloats();
+}
+
+/* ---- PC clock, calendar & living theme ---- */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let view=new Date();view.setDate(1);
+function drawCal(){
+  const y=view.getFullYear(),m=view.getMonth(),t=iso(new Date());
+  $('calTitle').textContent=view.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const due=new Set(db.hw.filter(h=>!h.done&&!h.archived&&h.due).map(h=>h.due));
+  let h=['S','M','T','W','T','F','S'].map(d=>`<div class="dow">${d}</div>`).join('');
+  h+='<div></div>'.repeat(new Date(y,m,1).getDay());
+  for(let d=1,n=new Date(y,m+1,0).getDate();d<=n;d++){
+    const s=iso(new Date(y,m,d));
+    h+=`<div class="d ${s===t?'today':''} ${due.has(s)?'has':''}" data-day="${s}" role="button" tabindex="0" aria-label="${s}${due.has(s)?', homework due':''}">${d}</div>`;
+  }
+  $('calGrid').innerHTML=h;
+}
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);drawCal()};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);drawCal()};
+$('calGrid').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.day){e.preventDefault();e.target.click()}};
+$('calGrid').onclick=e=>{const s=e.target.dataset.day;if(s){const co=$('customOpt');co.dataset.d=s;co.textContent='Due '+new Date(s+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  $('hwDue').value='custom';hint();$('q').value='';
+  document.querySelector('[data-t=hw]').click();$('hwSubj').focus()}};
+function tick(){
+  const n=new Date(),hr=n.getHours();
+  $('time').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('date').textContent=n.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const ph=hr<5?'night':hr<9?'dawn':hr<17?'day':hr<20?'dusk':'night';
+  if(document.body.dataset.phase!==ph){document.body.dataset.phase=ph;}
+  $('greet').textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+' — let\'s get it done';
+  const day=iso(n);
+  if(tick.day&&tick.day!==day)render();   // new day: refresh overdue + calendar
+  tick.day=day;
+}
+setInterval(tick,1000);tick();
+const BAT='<svg viewBox="0 0 64 32"><path d="M32 8l-2.5 4c-4-3.500-10-5.500-18-5 3 2 5 5 6 9-4-1-7 0-10 3 5-1 8 1 10 4 2-3 5-4 8-3 1 2 3 3 5 3s4-1 5-3c3-1 6 0 8 3 2-3 5-5 10-4-3-3-6-4-10-3 1-4 3-7 6-9-8-.5-14 1.500-18 5L32 8z"/></svg>';
+for(let i=0;i<9;i++){const b=document.createElement('div'),s=.6+Math.random()*1;
+  b.className='bat';b.innerHTML=BAT;
+  b.style.cssText=`top:${5+Math.random()*80}%;scale:${s};animation-duration:${14+Math.random()*18}s;animation-delay:-${Math.random()*30}s`;
+  b.firstChild.style.animationDuration=(.25+Math.random()*.25)+'s';
+  $('bubbles').appendChild(b)}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  tab=b.dataset.t;document.body.dataset.tab=tab;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  $('hw').hidden=tab!=='hw';$('notes').hidden=tab!=='notes';
+});
+$('q').oninput=render;
+$('hwForm').onsubmit=e=>{e.preventDefault();
+  const subj=$('hwSubj').value.trim(),note=$('hwNote').value.trim();
+  if(!subj&&!note){$('hwSubj').focus();return}
+  const due=dueISO();
+  db.hw.push({id:Date.now(),title:'',subj,note,due,done:false,pri:$('hwPri').value});
+  e.target.reset();hint();save();render();$('hwSubj').focus()};
+// "2d" "3 days" "1w" "1 month" "tomorrow" "5" (days) or YYYY-MM-DD -> ISO date ('' = none, null = invalid)
+function parseDue(s){
+  s=s.trim().toLowerCase();if(!s)return'';
+  const n=new Date();n.setHours(12,0,0,0);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  if(s==='today')return iso(n);
+  if(s==='tomorrow'||s==='tmr')n.setDate(n.getDate()+1);
+  else{const m=s.match(/^(\d+)\s*(d|days?|w|wks?|weeks?|m|mo|months?)?$/);if(!m)return null;
+    const k=+m[1],u=(m[2]||'d')[0];
+    if(u==='d')n.setDate(n.getDate()+k);else if(u==='w')n.setDate(n.getDate()+7*k);else n.setMonth(n.getMonth()+k)}
+  return iso(n);
+}
+function dueISO(){const o=$('hwDue');return o.value==='custom'?o.options[0].dataset.d:parseDue(o.value)}
+function hint(){const d=dueISO();
+  $('dueHint').textContent=d?'Due '+new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):''}
+$('hwDue').onchange=hint;hint();
+// Enter jumps Subject -> Due -> Notes, Enter in Notes saves
+let lastSub='';
+$('hwSubj').onfocus=()=>{if($('hwSubj').value!=='__add__')lastSub=$('hwSubj').value};
+$('hwSubj').onchange=e=>{const s=e.target;
+  if(s.value!=='__add__'){lastSub=s.value;return}
+  const n=(prompt('New subject name:')||'').trim();
+  if(n){if(!db.subjects.includes(n))db.subjects.push(n);save();render();$('hwSubj').value=n;lastSub=n}
+  else s.value=lastSub||s.options[0].value};
+$('hwSubj').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('hwDue').focus()}};
+$('hwDue').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('hwNote').focus()}};
+$('hwNote').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('hwForm').requestSubmit()}};
+let editing=null,showHist=false;
+$('histBtn').onclick=()=>{showHist=!showHist;render()};
+const nBtn=()=>$('nForm').querySelector('button.primary');
+$('nForm').onsubmit=e=>{e.preventDefault();
+  const n=editing&&db.notes.find(n=>n.id==editing);
+  const tags=[...new Set($('nTags').value.split(',').map(t=>t.trim().replace(/^#/,'')).filter(Boolean))];
+  if(n){n.title=$('nTitle').value.trim();n.body=$('nBody').value;n.tags=tags}
+  else db.notes.unshift({id:Date.now(),title:$('nTitle').value.trim(),body:$('nBody').value,tags});
+  editing=null;nBtn().textContent='Add note';
+  e.target.reset();save();render()};
+document.body.addEventListener('click',e=>{
+  const d=e.target.dataset;
+  if(d.delHw&&confirm('Delete this homework?')){db.hw=db.hw.filter(h=>h.id!=d.delHw)}
+  else if(d.delN&&confirm('Delete this note?')){db.notes=db.notes.filter(n=>n.id!=d.delN)}
+  else if(d.done){const h=db.hw.find(h=>h.id==d.done);h.done=e.target.checked}
+  else if(d.restore){const h=db.hw.find(h=>h.id==d.restore);if(h){h.archived=false;h.due=iso(new Date())}}
+  else if(d.edit){const n=db.notes.find(n=>n.id==d.edit);if(!n)return;
+    editing=n.id;$('nTitle').value=n.title;$('nBody').value=n.body;$('nTags').value=(n.tags||[]).join(', ');nBtn().textContent='Save changes';
+    $('nTitle').focus();$('nTitle').scrollIntoView({block:'center'});return}
+  else if(d.tag){$('q').value=d.tag;render();return}
+  else if(d.pop){const n=db.notes.find(n=>n.id==d.pop),c=db.notes.filter(n=>n.float).length;
+    n.float=n.float?null:{x:40+c*30,y:130+c*30,w:260,h:190}}
+  else return;
+  save();render();
+});
+$('exp').onclick=()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+  a.download='homework-notes-backup-'+iso(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());
+    if(!d||typeof d!=='object'||[d.hw,d.notes,d.subjects].some(x=>x!==undefined&&!Array.isArray(x)))throw 0;
+    if(!confirm(`Replace ALL current data with this backup (${(d.hw||[]).length} homework, ${(d.notes||[]).length} notes)?`))return;
+    db={hw:d.hw||[],notes:d.notes||[],subjects:d.subjects||[]};save();render()}catch{alert('Invalid backup file')}};
+/* ---- pinned notes: draggable, resizable windows that stay on screen ---- */
+// date + time a note was saved (taken from the PC clock when you press Add note)
+function stamp(t){return new Date(t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}
+let zTop=30;
+const ro=new ResizeObserver(es=>es.forEach(en=>{
+  const n=db.notes.find(n=>n.id==en.target.dataset.id);if(!n||!n.float)return;
+  const w=Math.round(en.target.offsetWidth),h=Math.round(en.target.offsetHeight);
+  if(w!==n.float.w||h!==n.float.h){n.float.w=w;n.float.h=h;clearTimeout(ro.t);ro.t=setTimeout(save,400)}}));
+function renderFloats(){
+  const box=$('floats');ro.disconnect();box.innerHTML='';
+  db.notes.filter(n=>n.float).forEach(n=>{
+    const f=n.float,w=document.createElement('div');w.className='fwin';w.dataset.id=n.id;
+    f.x=Math.max(0,Math.min(f.x,innerWidth-80));f.y=Math.max(0,Math.min(f.y,innerHeight-40));
+    w.style.cssText=`left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px`;
+    w.innerHTML=`<div class="ftitle"><span>${esc(n.title)}</span><button type="button" title="Unpin">✕</button></div><div class="fbody">${esc(n.body)||'(empty note)'}</div><div class="fstamp">${stamp(n.id)}</div>`;
+    const t=w.firstChild;
+    w.onpointerdown=()=>{w.style.zIndex=++zTop};
+    t.lastChild.onclick=()=>{n.float=null;save();render()};
+    t.onpointerdown=e=>{if(e.target.tagName==='BUTTON')return;
+      const sx=e.clientX-f.x,sy=e.clientY-f.y;t.setPointerCapture(e.pointerId);
+      t.onpointermove=ev=>{f.x=Math.max(0,Math.min(ev.clientX-sx,innerWidth-80));f.y=Math.max(0,Math.min(ev.clientY-sy,innerHeight-40));
+        w.style.left=f.x+'px';w.style.top=f.y+'px'};
+      t.onpointerup=()=>{t.onpointermove=t.onpointerup=null;save()}};
+    box.appendChild(w);ro.observe(w);
+  });
+}
+
+/* ---- dictionary side panel: word meaning (dictionaryapi.dev) + topic summary (Wikipedia) ---- */
+const TECH=/software|3d|computer|video game|\bgames?\b|graphics|animation|application|digital|technology|rendering|engine|program|hardware|\bgpu\b|\bcpu\b|\bpc\b|shader|\bapi\b|framework|library|operating system|processor|console|modeling|modelling|rigging|sculpt|\bvfx\b|developer|open.source|plugin|compiler/i;
+const LK='hwnotes.lookups';let recent=[];
+try{recent=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){}
+function recentUI(){$('dictRecent').innerHTML=recent.map(w=>
+  `<span class="rc"><button type="button" data-w="${esc(w)}">${esc(w)}</button><span class="rdel" data-del="${esc(w)}" title="Remove from history">×</span></span>`).join('')}
+async function lookup(w){
+  w=(w||'').trim();if(!w)return;
+  $('dictQ').value=w;const out=$('dictOut');out.innerHTML='<p class="ex">Searching…</p>';
+  recent=[w,...recent.filter(x=>x.toLowerCase()!==w.toLowerCase())].slice(0,8);
+  try{localStorage.setItem(LK,JSON.stringify(recent))}catch(e){}recentUI();
+  const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>'ERR');
+  const q=encodeURIComponent(w.toLowerCase()),lang=$('dictLang').value;
+  const src=/[֐-׿]/.test(w)?'he':/[؀-ۿ]/.test(w)?'ar':'en';   // language the word is typed in
+  const plain=s=>new DOMParser().parseFromString(s,'text/html').body.textContent;
+  const [d,k,wk,syn,ant,rel,tr,ts,sp,ws]=await Promise.all([
+    get('https://api.dictionaryapi.dev/api/v2/entries/en/'+q),
+    get('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(w.replace(/ /g,'_'))+'?redirect=true'),
+    get('https://en.wiktionary.org/api/rest_v1/page/definition/'+q),
+    get('https://api.datamuse.com/words?rel_syn='+q+'&max=8'),
+    get('https://api.datamuse.com/words?rel_ant='+q+'&max=8'),
+    get('https://api.datamuse.com/words?ml='+q+'&max=10'),
+    lang&&src!==lang?get('https://api.mymemory.translated.net/get?q='+q+'&langpair='+src+'|'+lang):null,
+    // Wikipedia search limited to software / games / hardware pages with this word in the title
+    get('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=8&format=json&origin=*&srsearch='+
+      encodeURIComponent('intitle:"'+w.replace(/"/g,'')+'" (software OR "video game" OR "computer graphics" OR hardware OR "game engine" OR "programming language")')),
+    // spelling suggestions for "Did you mean"
+    get('https://api.datamuse.com/words?sp='+q+'&max=6'),
+    get('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(w)+'&srinfo=suggestion&srlimit=1&format=json&origin=*')]);
+  if([d,k,wk].every(x=>x==='ERR')){out.innerHTML='<p>Couldn’t reach the internet. Check your connection and try again.</p>';return}
+  let h='';
+  if(Array.isArray(d)&&d[0]){
+    h+=`<h2>${esc(d[0].word)}</h2>${d[0].phonetic?`<div class="ex">${esc(d[0].phonetic)}</div>`:''}`;
+    d.forEach(en=>(en.meanings||[]).forEach(m=>{
+      h+=`<h4>${esc(m.partOfSpeech||'')}</h4><ol>`+(m.definitions||[]).slice(0,3).map(x=>
+        `<li>${esc(x.definition||'')}${x.example?`<div class="ex">“${esc(x.example)}”</div>`:''}</li>`).join('')+'</ol>'}));
+  }
+  if(!h&&wk&&wk!=='ERR'&&Array.isArray(wk.en)){      // Wiktionary: backup for technical / unusual words
+    h+=`<h2>${esc(w)}</h2>`;
+    wk.en.forEach(m=>{h+=`<h4>${esc(m.partOfSpeech||'')}</h4><ol>`+(m.definitions||[]).slice(0,3).map(x=>`<li>${esc(plain(x.definition||''))}</li>`).join('')+'</ol>'});
+  }
+  const chips=(label,a)=>Array.isArray(a)&&a.length?`<h4>${label}</h4><div class="chips">${a.map(x=>`<button type="button" data-w="${esc(x.word)}">${esc(x.word)}</button>`).join('')}</div>`:'';
+  if(h)h+=chips('Synonyms',syn)+chips('Opposites',ant)+chips('Related words',rel);
+  if(tr&&tr!=='ERR'&&tr.responseData&&tr.responseData.translatedText)
+    h+=`<div class="tbox"><span class="tl">${esc($('dictLang').selectedOptions[0].text)}</span><span dir="auto">${esc(tr.responseData.translatedText)}</span></div>`;
+  // PC games & tech first: best software / game / hardware match for this word
+  let tech='',techTitle='';
+  if(ts&&ts!=='ERR'&&ts.query){
+    const wl=w.toLowerCase(),base=t=>t.replace(/\s*\(.*\)$/,'').toLowerCase();
+    const gate=!Array.isArray(d)||(k&&k!=='ERR'&&k.type==='disambiguation');   // ambiguous or unknown word -> lean tech
+    const hits=ts.query.search.map(x=>({t:x.title,s:plain(x.snippet)}))
+      .filter(x=>TECH.test(x.t+' '+x.s)&&(gate||base(x.t)===wl));
+    if(hits.length){
+      const f=await get('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(hits[0].t.replace(/ /g,'_'))+'?redirect=true');
+      if(f&&f!=='ERR'&&f.extract&&f.type!=='disambiguation'){
+        techTitle=f.title;
+        const url=f.content_urls&&f.content_urls.desktop&&f.content_urls.desktop.page;
+        const img=f.thumbnail&&f.thumbnail.source&&f.thumbnail.source.startsWith('https://')?`<img class="dimg" src="${esc(f.thumbnail.source)}" alt="">`:'';
+        const more=hits.slice(1,4).filter(x=>x.t!==techTitle);
+        tech=`<div class="dtech"><div class="tag">PC games &amp; tech</div>${img}<h2>${esc(f.title)}</h2>`+
+          (f.description?`<div class="ex">${esc(f.description)}</div>`:'')+
+          `<p>${esc(f.extract.length>420?f.extract.slice(0,420)+'…':f.extract)}</p>`+
+          (url&&url.startsWith('https://')?`<a href="${esc(url)}" target="_blank" rel="noopener">Read more ↗</a>`:'')+
+          (more.length?`<div class="ex" style="margin-top:8px">Also:</div><div class="chips">${more.map(x=>`<button type="button" data-w="${esc(x.t)}">${esc(x.t)}</button>`).join('')}</div>`:'')+'</div>';
+      }
+    }
+  }
+  // Ambiguous word (e.g. "Maya"): list every meaning from Wikipedia's disambiguation page
+  let items=[];
+  if(k&&k!=='ERR'&&k.type==='disambiguation'){
+    const dis=await get('https://en.wikipedia.org/w/api.php?action=parse&page='+encodeURIComponent(k.title)+'&prop=text&redirects=1&disableeditsection=1&format=json&origin=*');
+    if(dis&&dis!=='ERR'&&dis.parse){
+      const doc=new DOMParser().parseFromString(dis.parse.text['*'],'text/html'),seen=new Set();
+      doc.querySelectorAll('li').forEach(li=>{
+        const a=li.querySelector('a[href^="/wiki/"]');if(!a||/[:#]/.test(a.getAttribute('href').slice(6)))return;
+        const t=a.getAttribute('title')||a.textContent;if(seen.has(t))return;seen.add(t);
+        const desc=li.textContent.replace(/\s+/g,' ').trim().replace(a.textContent,'').replace(/^[\s,:–—-]+/,'').slice(0,90);
+        items.push({t,desc})});
+      items=items.slice(0,40);
+      // software / game / tech / 3D meanings go first
+      items.sort((a,b)=>TECH.test(b.t+' '+b.desc)-TECH.test(a.t+' '+a.desc));
+      items=items.filter(i=>i.t!==techTitle);
+    }
+    const row=i=>`<div class="mean" data-w="${esc(i.t)}"><b>${esc(i.t)}</b><span>${esc(i.desc)}</span></div>`,SHOW=4;
+    if(items.length)h+=`<div class="${h?'dwiki':''}"><h2>Other meanings of “${esc(k.title)}”</h2><div class="ex">Click one to read about it</div>`+
+      items.slice(0,SHOW).map(row).join('')+
+      (items.length>SHOW?`<div class="more" hidden>${items.slice(SHOW).map(row).join('')}</div><button type="button" class="morebtn">Show ${items.length-SHOW} more</button>`:'')+'</div>';
+  }
+  if(k&&k!=='ERR'&&k.extract&&!items.length&&k.title!==techTitle){
+    const url=k.content_urls&&k.content_urls.desktop&&k.content_urls.desktop.page;
+    h+=`<div class="${h?'dwiki':''}">${k.thumbnail&&k.thumbnail.source&&k.thumbnail.source.startsWith('https://')?`<img class="dimg" src="${esc(k.thumbnail.source)}" alt="">`:''}<h2>${esc(k.title||w)}</h2>${k.description?`<div class="ex">${esc(k.description)}</div>`:''}<p>${esc(k.extract)}</p>`+
+       (url&&url.startsWith('https://')?`<a href="${esc(url)}" target="_blank" rel="noopener">Read more on Wikipedia ↗</a>`:'')+'</div>';
+  }
+  // "Did you mean": single word that isn't in any dictionary / word list = probably a typo.
+  // Shown on top even when Wikipedia found some page (e.g. a typo that happens to redirect somewhere).
+  let didyou='';
+  const known=Array.isArray(d)||(wk&&wk!=='ERR'&&Array.isArray(wk.en));
+  if(/^[a-z][a-z'-]*$/i.test(w)&&!known){
+    const exact=Array.isArray(sp)&&sp.some(x=>x.word.toLowerCase()===w.toLowerCase());
+    const sug=[],add=s=>{if(s&&s.toLowerCase()!==w.toLowerCase()&&!sug.some(x=>x.toLowerCase()===s.toLowerCase()))sug.push(s)};
+    if(!exact){
+      if(ws&&ws!=='ERR'&&ws.query&&ws.query.searchinfo)add(ws.query.searchinfo.suggestion);
+      if(Array.isArray(sp))sp.forEach(x=>add(x.word));
+    }
+    if(sug.length)didyou=`<div class="chips didyou"><b>Did you mean:</b>${sug.slice(0,5).map(s=>`<button type="button" data-w="${esc(s)}">${esc(s)}</button>`).join('')}<b>?</b></div>`;
+  }
+  if(!h&&!tech)h=`<p>No results for “${esc(w)}”.</p>`+(didyou?'':'<p class="ex">Try another spelling or a simpler word.</p>');
+  out.innerHTML=didyou+tech+h+'<div class="src">Sources: dictionaryapi.dev · Wiktionary · Wikipedia · Datamuse'+(lang?' · MyMemory':'')+'</div>';
+}
+function dictOpen(open){$('dict').hidden=!open;if(open){$('dictQ').focus();$('dictQ').select()}}
+$('dictBtn').onclick=()=>dictOpen($('dict').hidden);
+$('dictX').onclick=()=>dictOpen(false);
+$('dictForm').onsubmit=e=>{e.preventDefault();lookup($('dictQ').value)};
+$('dictRecent').onclick=e=>{const d=e.target.dataset;
+  if(d.del!==undefined){recent=recent.filter(x=>x!==d.del);try{localStorage.setItem(LK,JSON.stringify(recent))}catch(e){}recentUI()}
+  else if(d.w)lookup(d.w)};
+document.addEventListener('dblclick',e=>{
+  if($('dict').hidden||e.target.closest('input,textarea,select,#dict'))return;
+  const s=String(getSelection()).trim();if(s&&s.length<40)lookup(s)});
+$('dictOut').onclick=e=>{
+  const mb=e.target.closest('.morebtn');
+  if(mb){mb.previousElementSibling.hidden=false;mb.remove();return}
+  const t=e.target.closest('[data-w]');if(t)lookup(t.dataset.w)};
+try{$('dictLang').value=localStorage.getItem('hwnotes.lang')||''}catch(e){}
+$('dictLang').onchange=()=>{try{localStorage.setItem('hwnotes.lang',$('dictLang').value)}catch(e){}
+  if($('dictQ').value.trim())lookup($('dictQ').value)};
+recentUI();
+
+/* ---- display panel: brightness + theme, remembered ---- */
+const PREF='hwnotes.display';
+let pref={br:100,theme:'modern',crt:true};
+try{Object.assign(pref,JSON.parse(localStorage.getItem(PREF)||'{}'))}catch(e){}
+function applyPref(){
+  document.body.dataset.theme=pref.theme;
+  document.body.classList.toggle('nocrt',!pref.crt);
+  $('dim').style.opacity=(100-pref.br)/100;
+  $('brVal').textContent=pref.br+'%';$('br').value=pref.br;
+  $('themeSel').value=pref.theme;$('crt').checked=pref.crt;
+  try{localStorage.setItem(PREF,JSON.stringify(pref))}catch(e){}
+}
+$('fsBtn').onclick=()=>{
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(()=>alert('Fullscreen was blocked — press F11 instead.'))};
+$('escBtn').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen()};
+document.onfullscreenchange=()=>{$('escBtn').hidden=!document.fullscreenElement};
+$('dispBtn').onclick=()=>{$('panel').hidden=!$('panel').hidden};
+$('br').oninput=e=>{pref.br=+e.target.value;applyPref()};
+$('themeSel').onchange=e=>{pref.theme=e.target.value;applyPref()};
+$('crt').onchange=e=>{pref.crt=e.target.checked;applyPref()};
+applyPref();
+render();
+</script>
+</body>
+</html>

@@ -185,6 +185,19 @@ body[data-theme=modern] .tab,body[data-theme=modern] input,body[data-theme=moder
 body[data-theme=modern] input,body[data-theme=modern] textarea,body[data-theme=modern] select{background:var(--bg)}
 body[data-theme=modern] select option{background:var(--g1);color:var(--text)}
 body[data-theme=modern] input[type=checkbox]{border-radius:4px}
+/* collapsed week strip: replaces the month calendar once you scroll past it */
+#wkBar{position:fixed;top:0;left:50%;width:min(728px,calc(100% - 32px));z-index:20;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;
+  background:var(--card);border:1px solid var(--border);border-top:0;border-radius:0 0 14px 14px;padding:6px 8px;backdrop-filter:blur(8px);
+  transform:translate(-50%,-110%);transition:transform .25s ease;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#wkBar.on{transform:translate(-50%,0)}
+#wkBar .d{position:relative;padding:4px 0;cursor:pointer;border-radius:8px;font-size:.85rem;line-height:1.2}
+#wkBar .d small{display:block;color:var(--muted);font-size:.62rem}
+#wkBar .d:hover{background:var(--bg)}
+#wkBar .d.today{background:var(--accent);color:var(--ink);font-weight:700}
+#wkBar .d.today small{color:var(--ink)}
+#wkBar .d.has::after{content:"";position:absolute;bottom:1px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--danger)}
+#wkBar .d.today.has::after{background:var(--ink)}
+@media (prefers-reduced-motion:reduce){#wkBar{transition:none}}
 /* priority badge, stats strip, note tags */
 .pri{font-size:.65rem;text-transform:uppercase;letter-spacing:.5px;border:1px solid currentColor;border-radius:999px;padding:1px 7px;margin-left:8px;vertical-align:middle;text-shadow:none;font-weight:600}
 .pri.high{color:var(--danger)}.pri.low{color:var(--muted)}
@@ -205,6 +218,7 @@ body[data-tab=notes] #stats{display:none}
 </head>
 <body>
 <div id="bubbles"></div>
+<div id="wkBar" aria-label="This week"></div>
 <div id="floats"></div>
 <div id="dim"></div>
 <div id="disp">
@@ -366,10 +380,19 @@ function drawCal(){
     h+=`<div class="d ${s===t?'today':''} ${due.has(s)?'has':''}" data-day="${s}" role="button" tabindex="0" aria-label="${s}${due.has(s)?', homework due':''}">${d}</div>`;
   }
   $('calGrid').innerHTML=h;
+  const n=new Date(),w0=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay());
+  $('wkBar').innerHTML=[...Array(7)].map((_,i)=>{const x=new Date(w0.getFullYear(),w0.getMonth(),w0.getDate()+i),s=iso(x);
+    return `<div class="d ${s===t?'today':''} ${due.has(s)?'has':''}" data-day="${s}" role="button" tabindex="0" aria-label="${s}${due.has(s)?', homework due':''}"><small>${'SMTWTFS'[i]}</small>${x.getDate()}</div>`}).join('');
 }
+// show the week strip when the month calendar has scrolled out of view (Homework tab only)
+let calGone=false;
+const wkShow=()=>$('wkBar').classList.toggle('on',calGone&&tab==='hw');
+new IntersectionObserver(([en])=>{calGone=!en.isIntersecting&&en.boundingClientRect.top<0;wkShow()}).observe(document.querySelector('.cal'));
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);drawCal()};
 $('next').onclick=()=>{view.setMonth(view.getMonth()+1);drawCal()};
 $('calGrid').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.day){e.preventDefault();e.target.click()}};
+$('wkBar').onclick=e=>$('calGrid').onclick(e);
+$('wkBar').onkeydown=$('calGrid').onkeydown;
 $('calGrid').onclick=e=>{const s=e.target.dataset.day;if(s){const co=$('customOpt');co.dataset.d=s;co.textContent='Due '+new Date(s+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   $('hwDue').value='custom';hint();$('q').value='';
   document.querySelector('[data-t=hw]').click();$('hwSubj').focus()}};
@@ -395,7 +418,7 @@ for(let i=0;i<9;i++){const b=document.createElement('div'),s=.6+Math.random()*1;
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   tab=b.dataset.t;document.body.dataset.tab=tab;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
-  $('hw').hidden=tab!=='hw';$('notes').hidden=tab!=='notes';
+  $('hw').hidden=tab!=='hw';$('notes').hidden=tab!=='notes';wkShow();
 });
 $('q').oninput=render;
 $('hwForm').onsubmit=e=>{e.preventDefault();
